@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>WedgeLab — Golf Yardage Tracker</title>
+
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        fairway: {
+                            50: '#ecfdf5',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js for Progress Trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* Mobile-first polish and iPhone safe areas */
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+        .pt-safe {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0.5; }
+            60% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Hide number input spinners */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-50 min-h-screen flex flex-col selection:bg-emerald-500/30">
+
+    <!-- Top Header -->
+    <header class="pt-safe bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-30">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/60">
+                    <!-- Flag / Pin SVG Icon -->
+                    <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                        <line x1="4" y1="22" x2="4" y2="15"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-none">WedgeLab</h1>
+                    <p class="text-[11px] font-medium text-emerald-400 mt-0.5">Yardage Randomizer</p>
+                </div>
+            </div>
+            <!-- Cloud Sync Status Pill -->
+            <div id="sync-status" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-medium text-slate-400">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="sync-text">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-4 pb-28">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: PRACTICE                           -->
+        <!-- ========================================== -->
+        <section id="view-practice" class="space-y-4">
+
+            <!-- Range Setup Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Range Setup (Yards)</h2>
+                    <span id="range-badge" class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                        30–120 yds
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <!-- Lower Bound -->
+                    <div>
+                        <label for="input-lower" class="block text-[11px] font-semibold text-slate-400 mb-1">Lower</label>
+                        <input id="input-lower" type="number" inputmode="numeric" pattern="[0-9]*" value="30" min="1" max="400"
+                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
+                    </div>
+                    <!-- Upper Bound -->
+                    <div>
+                        <label for="input-upper" class="block text-[11px] font-semibold text-slate-400 mb-1">Upper</label>
+                        <input id="input-upper" type="number" inputmode="numeric" pattern="[0-9]*" value="120" min="2" max="450"
+                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
+                    </div>
+                    <!-- Tolerance -->
+                    <div>
+                        <label for="input-tolerance" class="block text-[11px] font-semibold text-slate-400 mb-1">Tolerance (±)</label>
+                        <input id="input-tolerance" type="number" inputmode="numeric" pattern="[0-9]*" value="5" min="0" max="50"
+                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-emerald-400 text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
+                    </div>
+                </div>
+
+                <!-- Validation Error Message -->
+                <p id="range-error" class="hidden mt-2.5 text-xs font-medium text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+                <!-- Generate / New Target Button -->
+                <button id="btn-generate" type="button"
+                    class="mt-3.5 w-full min-h-[50px] rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-base tracking-tight shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    <span id="btn-generate-label">Generate Target</span>
+                </button>
+            </div>
+
+            <!-- Target Display Card -->
+            <div class="relative overflow-hidden bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 text-center shadow-2xl">
+                <!-- Subtle emerald glow -->
+                <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-32 bg-emerald-500/15 blur-3xl rounded-full"></div>
+
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Current Target</p>
+
+                <!-- Big High-Contrast Yardage -->
+                <div id="target-display-wrapper" class="my-2">
+                    <div id="target-yardage" class="text-7xl sm:text-8xl font-black tracking-tighter text-white tabular-nums leading-none">
+                        --
+                    </div>
+                    <div class="text-sm font-bold uppercase tracking-widest text-emerald-400 mt-1">Yards</div>
+                </div>
+
+                <!-- Tolerance Window Pill -->
+                <div id="tolerance-window" class="inline-flex items-center gap-1.5 mt-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300">
+                    Tap <span class="text-emerald-400 font-bold">Generate Target</span> to begin
+                </div>
+            </div>
+
+            <!-- Outcome Buttons (Thumb-Friendly) -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-hit" type="button" disabled
+                    class="min-h-[76px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-lg shadow-lg shadow-emerald-950/60 border border-emerald-400/30 transition flex flex-col items-center justify-center gap-1">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>I Hit It</span>
+                </button>
+
+                <button id="btn-miss" type="button" disabled
+                    class="min-h-[76px] rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-lg shadow-lg shadow-rose-950/60 border border-rose-400/30 transition flex flex-col items-center justify-center gap-1">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span>I Miss It</span>
+                </button>
+            </div>
+
+            <!-- Live Session Stats Bar -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Session</h3>
+                    <button id="btn-undo" type="button" disabled
+                        class="min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7v6h6"></path>
+                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                        </svg>
+                        Undo Last
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
+                        <div id="stat-hits" class="text-xl font-extrabold text-emerald-400 tabular-nums">0</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Hits</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
+                        <div id="stat-misses" class="text-xl font-extrabold text-rose-400 tabular-nums">0</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Misses</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
+                        <div id="stat-total" class="text-xl font-extrabold text-white tabular-nums">0</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Shots</div>
+                    </div>
+                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
+                        <div id="stat-pct" class="text-xl font-extrabold text-amber-400 tabular-nums">0%</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Hit %</div>
+                    </div>
+                </div>
+
+                <!-- Save Session Action -->
+                <button id="btn-open-save" type="button" disabled
+                    class="mt-3.5 w-full min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none border border-slate-700 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Save Session &amp; Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: HISTORY & TRENDS                   -->
+        <!-- ========================================== -->
+        <section id="view-history" class="hidden space-y-4">
+
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                    <div id="kpi-sessions" class="text-2xl font-black text-white tabular-nums">0</div>
+                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Sessions</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                    <div id="kpi-shots" class="text-2xl font-black text-white tabular-nums">0</div>
+                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Total Shots</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
+                    <div id="kpi-hit-pct" class="text-2xl font-black text-emerald-400 tabular-nums">0%</div>
+                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Lifetime %</div>
+                </div>
+            </div>
+
+            <!-- Filter & Export Bar -->
+            <div class="flex items-center gap-2.5">
+                <div class="flex-1">
+                    <select id="filter-range" aria-label="Filter by yardage range"
+                        class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
+                        <option value="ALL">All Yardage Ranges</option>
+                    </select>
+                </div>
+                <button id="btn-export-csv" type="button"
+                    class="h-12 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xs font-bold text-emerald-400 flex items-center gap-1.5 transition shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    CSV
+                </button>
+            </div>
+
+            <!-- Progress Chart Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Hit % Over Time</h2>
+                    <span id="chart-subtitle" class="text-[11px] font-medium text-slate-500">All sessions</span>
+                </div>
+                <div class="relative h-48 w-full">
+                    <canvas id="progress-chart"></canvas>
+                    <div id="chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-slate-500 text-xs px-4">
+                        <p class="font-semibold text-slate-400">No trend data yet</p>
+                        <p class="mt-1">Save a practice session to start tracking your progress.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Session History List -->
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 px-1">Saved Sessions</h2>
+                <div id="history-list" class="space-y-2.5">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Tab Navigation (One-Handed iPhone Friendly) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 pb-safe">
+        <div class="max-w-md mx-auto grid grid-cols-2 px-4 pt-2 pb-1 gap-2">
+            <button id="tab-practice" type="button"
+                class="min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="6"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                </svg>
+                <span>Practice</span>
+            </button>
+
+            <button id="tab-history" type="button"
+                class="min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                <span>History</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- MODAL: SAVE SESSION                        -->
+    <!-- ========================================== -->
+    <div id="modal-save" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl animate-pop">
+            <h3 class="text-lg font-extrabold text-white">Save Practice Session</h3>
+            <p id="save-summary-text" class="text-sm text-slate-400 mt-1"></p>
+
+            <div class="mt-4">
+                <label for="input-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Session Note (Optional)</label>
+                <input id="input-note" type="text" maxlength="80" placeholder="e.g., 56° wedge, breezy range"
+                    class="w-full h-12 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="mt-5 grid grid-cols-2 gap-2.5">
+                <button id="btn-cancel-save" type="button"
+                    class="min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+                    Cancel
+                </button>
+                <button id="btn-confirm-save" type="button"
+                    class="min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+                    Save Session
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: DELETE CONFIRMATION                 -->
+    <!-- ========================================== -->
+    <div id="modal-delete" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl animate-pop">
+            <h3 class="text-lg font-extrabold text-white">Delete Session?</h3>
+            <p class="text-sm text-slate-400 mt-1">This will permanently remove this session from your history and trend chart.</p>
+
+            <div class="mt-5 grid grid-cols-2 gap-2.5">
+                <button id="btn-cancel-delete" type="button"
+                    class="min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+                    Cancel
+                </button>
+                <button id="btn-confirm-delete" type="button"
+                    class="min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-800 border border-emerald-500/40 text-white text-xs font-bold shadow-xl">
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APPLICATION LOGIC & FIREBASE PERSISTENCE   -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ------------------------------------------
+        // State Management
+        // ------------------------------------------
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let useCloudStorage = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wedgelab-golf-tracker';
+
+        // Current live practice session state
+        const session = {
+            lower: 30,
+            upper: 120,
+            tolerance: 5,
+            currentTarget: null,
+            shots: [] // Array of { target: number, hit: boolean }
+        };
+
+        // Saved sessions loaded from Firestore (or in-memory fallback)
+        let savedSessions = [];
+        let pendingDeleteId = null;
+        let progressChart = null;
+
+        // ------------------------------------------
+        // DOM References
+        // ------------------------------------------
+        const els = {
+            syncDot: document.getElementById('sync-dot'),
+            syncText: document.getElementById('sync-text'),
+
+            // Tabs & Views
+            tabPractice: document.getElementById('tab-practice'),
+            tabHistory: document.getElementById('tab-history'),
+            viewPractice: document.getElementById('view-practice'),
+            viewHistory: document.getElementById('view-history'),
+
+            // Practice Inputs & Display
+            inputLower: document.getElementById('input-lower'),
+            inputUpper: document.getElementById('input-upper'),
+            inputTolerance: document.getElementById('input-tolerance'),
+            rangeBadge: document.getElementById('range-badge'),
+            rangeError: document.getElementById('range-error'),
+            btnGenerate: document.getElementById('btn-generate'),
+            btnGenerateLabel: document.getElementById('btn-generate-label'),
+            targetWrapper: document.getElementById('target-display-wrapper'),
+            targetYardage: document.getElementById('target-yardage'),
+            toleranceWindow: document.getElementById('tolerance-window'),
+
+            // Outcome & Live Stats
+            btnHit: document.getElementById('btn-hit'),
+            btnMiss: document.getElementById('btn-miss'),
+            btnUndo: document.getElementById('btn-undo'),
+            statHits: document.getElementById('stat-hits'),
+            statMisses: document.getElementById('stat-misses'),
+            statTotal: document.getElementById('stat-total'),
+            statPct: document.getElementById('stat-pct'),
+            btnOpenSave: document.getElementById('btn-open-save'),
+
+            // History View
+            kpiSessions: document.getElementById('kpi-sessions'),
+            kpiShots: document.getElementById('kpi-shots'),
+            kpiHitPct: document.getElementById('kpi-hit-pct'),
+            filterRange: document.getElementById('filter-range'),
+            btnExportCsv: document.getElementById('btn-export-csv'),
+            chartCanvas: document.getElementById('progress-chart'),
+            chartEmpty: document.getElementById('chart-empty'),
+            chartSubtitle: document.getElementById('chart-subtitle'),
+            historyList: document.getElementById('history-list'),
+
+            // Modals & Toast
+            modalSave: document.getElementById('modal-save'),
+            saveSummaryText: document.getElementById('save-summary-text'),
+            inputNote: document.getElementById('input-note'),
+            btnCancelSave: document.getElementById('btn-cancel-save'),
+            btnConfirmSave: document.getElementById('btn-confirm-save'),
+            modalDelete: document.getElementById('modal-delete'),
+            btnCancelDelete: document.getElementById('btn-cancel-delete'),
+            btnConfirmDelete: document.getElementById('btn-confirm-delete'),
+            toast: document.getElementById('toast')
+        };
+
+        // ------------------------------------------
+        // Utility Helpers
+        // ------------------------------------------
+        let toastTimer = null;
+        function showToast(message) {
+            els.toast.textContent = message;
+            els.toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.add('hidden');
+            }, 2400);
+        }
+
+        function setSyncStatus(state, label) {
+            els.syncText.textContent = label;
+            els.syncDot.className = 'w-2 h-2 rounded-full';
+            if (state === 'ok') {
+                els.syncDot.classList.add('bg-emerald-400');
+            } else if (state === 'loading') {
+                els.syncDot.classList.add('bg-amber-400', 'animate-pulse');
+            } else {
+                els.syncDot.classList.add('bg-slate-400');
+            }
+        }
+
+        function validateRange() {
+            const lower = parseInt(els.inputLower.value, 10);
+            const upper = parseInt(els.inputUpper.value, 10);
+            const tolRaw = els.inputTolerance.value.trim();
+            const tolerance = tolRaw === '' ? 0 : parseInt(tolRaw, 10);
+
+            if (isNaN(lower) || isNaN(upper)) {
+                showRangeError('Please enter valid numbers for both lower and upper bounds.');
+                return false;
+            }
+            if (lower < 0 || upper < 1) {
+                showRangeError('Yardage bounds must be positive numbers.');
+                return false;
+            }
+            if (lower >= upper) {
+                showRangeError('Lower bound must be less than upper bound.');
+                return false;
+            }
+            if (isNaN(tolerance) || tolerance < 0) {
+                showRangeError('Tolerance must be 0 or greater.');
+                return false;
+            }
+
+            els.rangeError.classList.add('hidden');
+            session.lower = lower;
+            session.upper = upper;
+            session.tolerance = tolerance;
+            els.rangeBadge.textContent = `${lower}–${upper} yds`;
+            return true;
+        }
+
+        function showRangeError(msg) {
+            els.rangeError.textContent = msg;
+            els.rangeError.classList.remove('hidden');
+        }
+
+        function generateRandomYardage(previousTarget = null) {
+            const min = session.lower;
+            const max = session.upper;
+            let next = Math.floor(Math.random() * (max - min + 1)) + min;
+            // Avoid repeating the exact same yardage back-to-back if range allows
+            if (previousTarget !== null && max - min >= 1 && next === previousTarget) {
+                next = Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+            return next;
+        }
+
+        // ------------------------------------------
+        // Practice UI Updates
+        // ------------------------------------------
+        function renderTarget() {
+            if (session.currentTarget === null) {
+                els.targetYardage.textContent = '--';
+                els.toleranceWindow.innerHTML = 'Tap <span class="text-emerald-400 font-bold">Generate Target</span> to begin';
+                els.btnHit.disabled = true;
+                els.btnMiss.disabled = true;
+                els.btnGenerateLabel.textContent = 'Generate Target';
+                return;
+            }
+
+            // Trigger subtle pop animation
+            els.targetWrapper.classList.remove('animate-pop');
+            void els.targetWrapper.offsetWidth;
+            els.targetWrapper.classList.add('animate-pop');
+
+            els.targetYardage.textContent = session.currentTarget;
+            if (session.tolerance > 0) {
+                const lowWin = Math.max(0, session.currentTarget - session.tolerance);
+                const highWin = session.currentTarget + session.tolerance;
+                els.toleranceWindow.innerHTML = `Target window: <span class="text-emerald-400 font-bold">±${session.tolerance} yds</span> (${lowWin}–${highWin} yds)`;
+            } else {
+                els.toleranceWindow.innerHTML = `Exact target: <span class="text-emerald-400 font-bold">${session.currentTarget} yds</span>`;
+            }
+
+            els.btnHit.disabled = false;
+            els.btnMiss.disabled = false;
+            els.btnGenerateLabel.textContent = 'Skip / New Target';
+        }
+
+        function renderLiveStats() {
+            const total = session.shots.length;
+            const hits = session.shots.filter(s => s.hit).length;
+            const misses = total - hits;
+            const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
+
+            els.statHits.textContent = hits;
+            els.statMisses.textContent = misses;
+            els.statTotal.textContent = total;
+            els.statPct.textContent = `${pct}%`;
+
+            els.btnUndo.disabled = total === 0;
+            els.btnOpenSave.disabled = total === 0;
+        }
+
+        function handleGenerate() {
+            if (!validateRange()) return;
+            session.currentTarget = generateRandomYardage(session.currentTarget);
+            renderTarget();
+        }
+
+        function recordShot(isHit) {
+            if (session.currentTarget === null) return;
+            if (!validateRange()) return;
+
+            session.shots.push({
+                target: session.currentTarget,
+                hit: isHit
+            });
+
+            // Immediately generate the next target
+            session.currentTarget = generateRandomYardage(session.currentTarget);
+            renderTarget();
+            renderLiveStats();
+        }
+
+        function undoLastShot() {
+            if (session.shots.length === 0) return;
+            const last = session.shots.pop();
+            // Restore the yardage of the undone shot
+            session.currentTarget = last.target;
+            renderTarget();
+            renderLiveStats();
+            showToast('Last shot undone');
+        }
+
+        // ------------------------------------------
+        // Firebase Initialization & Persistence
+        // ------------------------------------------
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    setSyncStatus('local', 'Session Only');
+                    renderHistoryView();
+                    return;
+                }
+
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // RULE 3: Auth BEFORE any Firestore queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                useCloudStorage = true;
+                setSyncStatus('ok', 'Cloud Synced');
+                subscribeToSessions();
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus('local', 'Offline Mode');
+                renderHistoryView();
+            }
+        }
+
+        function getSessionsCollectionRef() {
+            // RULE 1: Strict private user path
+            return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'golf_sessions');
+        }
+
+        function subscribeToSessions() {
+            if (!currentUser || !db) return;
+
+            // RULE 2: Simple collection query, sort/filter in JS memory
+            const colRef = getSessionsCollectionRef();
+            onSnapshot(
+                colRef,
+                (snapshot) => {
+                    const items = [];
+                    snapshot.forEach((docSnap) => {
+                        items.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // Sort newest first in JS memory
+                    items.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    savedSessions = items;
+                    renderHistoryView();
+                },
+                (error) => {
+                    console.error('Firestore listener error:', error);
+                    setSyncStatus('local', 'Sync Error');
+                }
+            );
+        }
+
+        async function saveCurrentSession(noteText) {
+            const total = session.shots.length;
+            if (total === 0) return;
+
+            const hits = session.shots.filter(s => s.hit).length;
+            const misses = total - hits;
+            const hitPct = Math.round((hits / total) * 100);
+
+            const record = {
+                timestamp: Date.now(),
+                lowerBound: session.lower,
+                upperBound: session.upper,
+                tolerance: session.tolerance,
+                hits,
+                misses,
+                totalShots: total,
+                hitPercentage: hitPct,
+                note: noteText.trim()
+            };
+
+            try {
+                if (useCloudStorage && currentUser && db) {
+                    await addDoc(getSessionsCollectionRef(), record);
+                } else {
+                    savedSessions.unshift({ id: 'local-' + Date.now(), ...record });
+                    renderHistoryView();
+                }
+
+                // Reset active session
+                session.shots = [];
+                session.currentTarget = null;
+                renderTarget();
+                renderLiveStats();
+                showToast('Session saved!');
+            } catch (err) {
+                console.error('Failed to save session:', err);
+                showToast('Error saving session');
+            }
+        }
+
+        async function deleteSessionById(id) {
+            if (!id) return;
+            try {
+                if (useCloudStorage && currentUser && db && !id.startsWith('local-')) {
+                    const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'golf_sessions', id);
+                    await deleteDoc(docRef);
+                } else {
+                    savedSessions = savedSessions.filter(s => s.id !== id);
+                    renderHistoryView();
+                }
+                showToast('Session deleted');
+            } catch (err) {
+                console.error('Failed to delete session:', err);
+                showToast('Error deleting session');
+            }
+        }
+
+        // ------------------------------------------
+        // History & Trends Rendering
+        // ------------------------------------------
+        function getRangeKey(s) {
+            return `${s.lowerBound}–${s.upperBound} yds`;
+        }
+
+        function updateRangeFilterOptions() {
+            const currentVal = els.filterRange.value;
+            const uniqueRanges = [...new Set(savedSessions.map(getRangeKey))];
+
+            els.filterRange.innerHTML = '<option value="ALL">All Yardage Ranges</option>';
+            uniqueRanges.forEach(rangeStr => {
+                const opt = document.createElement('option');
+                opt.value = rangeStr;
+                opt.textContent = rangeStr;
+                els.filterRange.appendChild(opt);
+            });
+
+            if (uniqueRanges.includes(currentVal)) {
+                els.filterRange.value = currentVal;
+            } else {
+                els.filterRange.value = 'ALL';
+            }
+        }
+
+        function renderHistoryView() {
+            updateRangeFilterOptions();
+
+            const selectedRange = els.filterRange.value;
+            const filtered = selectedRange === 'ALL'
+                ? savedSessions
+                : savedSessions.filter(s => getRangeKey(s) === selectedRange);
+
+            // 1. Update Summary KPIs (reflecting filtered view)
+            const totalSessions = filtered.length;
+            const lifetimeShots = filtered.reduce((acc, s) => acc + (s.totalShots || 0), 0);
+            const lifetimeHits = filtered.reduce((acc, s) => acc + (s.hits || 0), 0);
+            const lifetimePct = lifetimeShots > 0 ? Math.round((lifetimeHits / lifetimeShots) * 100) : 0;
+
+            els.kpiSessions.textContent = totalSessions;
+            els.kpiShots.textContent = lifetimeShots;
+            els.kpiHitPct.textContent = `${lifetimePct}%`;
+
+            // 2. Update Chart
+            els.chartSubtitle.textContent = selectedRange === 'ALL' ? 'All sessions' : selectedRange;
+            renderProgressChart(filtered);
+
+            // 3. Render Session List
+            if (filtered.length === 0) {
+                els.historyList.innerHTML = `
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 text-center text-slate-400 text-sm">
+                        No saved sessions yet. Complete a practice session and tap <span class="text-white font-semibold">Save Session</span>.
+                    </div>
+                `;
+                return;
+            }
+
+            els.historyList.innerHTML = filtered.map(s => {
+                const dateObj = new Date(s.timestamp);
+                const dateStr = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                const timeStr = dateObj.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+                const pctColor = s.hitPercentage >= 70 ? 'text-emerald-400' : (s.hitPercentage >= 45 ? 'text-amber-400' : 'text-rose-400');
+                const tolText = s.tolerance > 0 ? `±${s.tolerance} yds` : 'Exact';
+                const safeNote = s.note ? escapeHtml(s.note) : '';
+
+                return `
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-extrabold text-white">${s.lowerBound}–${s.upperBound} yds</span>
+                                <span class="text-[11px] font-semibold text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-full">${tolText}</span>
+                            </div>
+                            <div class="text-xs text-slate-400 mt-1">
+                                ${dateStr} · ${timeStr} · <span class="text-slate-300 font-semibold">${s.hits}/${s.totalShots} hits</span>
+                            </div>
+                            ${safeNote ? `<p class="text-xs text-emerald-300/90 mt-1.5 truncate">"${safeNote}"</p>` : ''}
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="text-right">
+                                <div class="text-xl font-black tabular-nums ${pctColor}">${s.hitPercentage}%</div>
+                            </div>
+                            <button type="button" data-delete-id="${s.id}" aria-label="Delete session"
+                                class="btn-delete-session w-10 h-10 rounded-xl bg-slate-950 hover:bg-rose-500/20 border border-slate-800 hover:border-rose-500/40 text-slate-500 hover:text-rose-400 flex items-center justify-center transition">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Bind delete buttons
+            els.historyList.querySelectorAll('.btn-delete-session').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    pendingDeleteId = btn.getAttribute('data-delete-id');
+                    els.modalDelete.classList.remove('hidden');
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function renderProgressChart(sessions) {
+            if (sessions.length === 0) {
+                els.chartEmpty.classList.remove('hidden');
+                if (progressChart) {
+                    progressChart.destroy();
+                    progressChart = null;
+                }
+                return;
+            }
+
+            els.chartEmpty.classList.add('hidden');
+
+            // Chronological order (oldest -> newest) for line chart
+            const chrono = [...sessions].reverse();
+            const labels = chrono.map(s => {
+                const d = new Date(s.timestamp);
+                return `${d.getMonth() + 1}/${d.getDate()}`;
+            });
+            const dataPoints = chrono.map(s => s.hitPercentage);
+
+            if (progressChart) {
+                progressChart.destroy();
+            }
+
+            const ctx = els.chartCanvas.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 0, 180);
+            gradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+            gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+            progressChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Hit %',
+                        data: dataPoints,
+                        borderColor: '#10b981',
+                        backgroundColor: gradient,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.32,
+                        pointBackgroundColor: '#34d399',
+                        pointBorderColor: '#020617',
+                        pointBorderWidth: 2,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#34d399',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label: (ctx) => `Hit Rate: ${ctx.parsed.y}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                stepSize: 25,
+                                color: '#94a3b8',
+                                font: { size: 11, weight: '600' },
+                                callback: (v) => v + '%'
+                            },
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.45)',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 11, weight: '600' },
+                                maxTicksLimit: 7
+                            },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportHistoryToCSV() {
+            if (savedSessions.length === 0) {
+                showToast('No sessions to export');
+                return;
+            }
+            const headers = ['Date', 'Lower Bound (yds)', 'Upper Bound (yds)', 'Tolerance (yds)', 'Hits', 'Misses', 'Total Shots', 'Hit %', 'Note'];
+            const rows = savedSessions.map(s => [
+                new Date(s.timestamp).toISOString(),
+                s.lowerBound,
+                s.upperBound,
+                s.tolerance,
+                s.hits,
+                s.misses,
+                s.totalShots,
+                s.hitPercentage,
+                `"${(s.note || '').replace(/"/g, '""')}"`
+            ]);
+
+            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `wedgelab-history-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('CSV exported');
+        }
+
+        // ------------------------------------------
+        // Navigation & Event Listeners
+        // ------------------------------------------
+        function switchTab(tab) {
+            if (tab === 'practice') {
+                els.viewPractice.classList.remove('hidden');
+                els.viewHistory.classList.add('hidden');
+                els.tabPractice.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition';
+                els.tabHistory.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition';
+            } else {
+                els.viewPractice.classList.add('hidden');
+                els.viewHistory.classList.remove('hidden');
+                els.tabHistory.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition';
+                els.tabPractice.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition';
+                renderHistoryView();
+            }
+        }
+
+        els.tabPractice.addEventListener('click', () => switchTab('practice'));
+        els.tabHistory.addEventListener('click', () => switchTab('history'));
+
+        [els.inputLower, els.inputUpper, els.inputTolerance].forEach(input => {
+            input.addEventListener('input', validateRange);
+        });
+
+        els.btnGenerate.addEventListener('click', handleGenerate);
+        els.btnHit.addEventListener('click', () => recordShot(true));
+        els.btnMiss.addEventListener('click', () => recordShot(false));
+        els.btnUndo.addEventListener('click', undoLastShot);
+
+        // Save Modal
+        els.btnOpenSave.addEventListener('click', () => {
+            const total = session.shots.length;
+            const hits = session.shots.filter(s => s.hit).length;
+            const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
+            els.saveSummaryText.textContent = `${session.lower}–${session.upper} yds · ${hits}/${total} hits (${pct}%)`;
+            els.inputNote.value = '';
+            els.modalSave.classList.remove('hidden');
+        });
+
+        els.btnCancelSave.addEventListener('click', () => {
+            els.modalSave.classList.add('hidden');
+        });
+
+        els.btnConfirmSave.addEventListener('click', async () => {
+            els.modalSave.classList.add('hidden');
+            await saveCurrentSession(els.inputNote.value);
+        });
+
+        // Delete Modal
+        els.btnCancelDelete.addEventListener('click', () => {
+            pendingDeleteId = null;
+            els.modalDelete.classList.add('hidden');
+        });
+
+        els.btnConfirmDelete.addEventListener('click', async () => {
+            const idToDelete = pendingDeleteId;
+            pendingDeleteId = null;
+            els.modalDelete.classList.add('hidden');
+            await deleteSessionById(idToDelete);
+        });
+
+        // History Filter & CSV Export
+        els.filterRange.addEventListener('change', renderHistoryView);
+        els.btnExportCsv.addEventListener('click', exportHistoryToCSV);
+
+        // Initialize app
+        validateRange();
+        renderTarget();
+        renderLiveStats();
+        initFirebase();
+    </script>
+</body>
+</html>
