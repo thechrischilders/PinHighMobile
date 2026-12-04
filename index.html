@@ -1,66 +1,76 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="WedgeLab">
+    <meta name="theme-color" content="#F8FAFC">
     <title>WedgeLab — Golf Yardage Tracker</title>
 
-    <!-- Inter Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-                    },
-                    colors: {
-                        fairway: {
-                            50: '#ecfdf5',
-                            400: '#34d399',
-                            500: '#10b981',
-                            600: '#059669',
-                            900: '#064e3b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Chart.js for Progress Trends -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
     <style>
-        /* Mobile-first polish and iPhone safe areas */
-        html, body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        /* =========================================================
+           DESIGN TOKENS & RESET (High-Contrast Outdoor Light UI)
+           ========================================================= */
+        :root {
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --surface-muted: #F1F5F9;
+            --border: #E2E8F0;
+            --text: #0F172A;
+            --text-muted: #64748B;
+            --hit: #10B981;
+            --hit-dark: #059669;
+            --hit-soft: #ECFDF5;
+            --miss: #EF4444;
+            --miss-dark: #DC2626;
+            --miss-soft: #FEF2F2;
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
             -webkit-tap-highlight-color: transparent;
-            overscroll-behavior-y: none;
         }
-        .pb-safe {
-            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            width: 100%;
+            overflow: hidden;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
         }
-        .pt-safe {
-            padding-top: max(0.75rem, env(safe-area-inset-top));
+
+        button, input {
+            font-family: inherit;
+            touch-action: manipulation;
         }
-        @keyframes popIn {
-            0% { transform: scale(0.92); opacity: 0.5; }
-            60% { transform: scale(1.03); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        .animate-pop {
-            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+        button:disabled {
+            opacity: 0.38;
+            pointer-events: none;
         }
-        /* Hide number input spinners */
+
+        /* Hide number spinners */
         input[type="number"]::-webkit-inner-spin-button,
         input[type="number"]::-webkit-outer-spin-button {
             -webkit-appearance: none;
@@ -69,978 +79,1595 @@
         input[type="number"] {
             -moz-appearance: textfield;
         }
+
+        /* =========================================================
+           APP SHELL (100dvh Zero-Scroll Container)
+           ========================================================= */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding-top: max(8px, env(safe-area-inset-top));
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+            padding-left: max(14px, env(safe-area-inset-left));
+            padding-right: max(14px, env(safe-area-inset-right));
+            overflow: hidden;
+        }
+
+        /* =========================================================
+           1. COMPACT TOP BAR (~44px)
+           ========================================================= */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 44px;
+            flex-shrink: 0;
+            margin-bottom: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--hit);
+            color: #FFFFFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28);
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--text);
+        }
+
+        /* Segmented Control */
+        .segmented {
+            display: flex;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+
+        .seg-btn {
+            padding: 6px 13px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .seg-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* =========================================================
+           VIEWS CONTAINER
+           ========================================================= */
+        .view {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0; /* Critical for flex children not to overflow */
+        }
+
+        .view.hidden {
+            display: none;
+        }
+
+        /* =========================================================
+           2. COMPACT BOUNDS STRIP
+           ========================================================= */
+        .bounds-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            flex-shrink: 0;
+            margin-bottom: 10px;
+        }
+
+        .bound-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            height: 42px;
+            box-shadow: var(--shadow-sm);
+            transition: border-color 0.15s ease;
+        }
+
+        .bound-box:focus-within {
+            border-color: var(--hit);
+        }
+
+        .bound-box.invalid {
+            border-color: var(--miss);
+            background: var(--miss-soft);
+        }
+
+        .bound-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+
+        .bound-input {
+            width: 52px;
+            border: none;
+            background: transparent;
+            text-align: right;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            outline: none;
+        }
+
+        .range-error {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--miss-dark);
+            text-align: center;
+            margin-top: -4px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .range-error.hidden {
+            display: none;
+        }
+
+        /* =========================================================
+           3. CENTER TARGET CARD (flex: 1)
+           ========================================================= */
+        .target-card {
+            position: relative;
+            flex: 1;
+            min-height: 150px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .btn-reroll {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--surface-muted);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+
+        .btn-reroll:active {
+            transform: scale(0.92);
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .btn-reroll.hidden {
+            display: none;
+        }
+
+        .target-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .target-number-wrap {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 6px;
+            line-height: 1;
+        }
+
+        .target-number {
+            font-size: clamp(68px, 18vw, 96px);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .target-unit {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--hit);
+            letter-spacing: 0.04em;
+        }
+
+        .tolerance-badge {
+            margin-top: 10px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .tolerance-badge strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .btn-start {
+            padding: 15px 28px;
+            border-radius: var(--radius-md);
+            background: var(--text);
+            color: #FFFFFF;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+
+        .btn-start:active {
+            transform: scale(0.96);
+        }
+
+        .start-hint {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        @keyframes popTarget {
+            0% { transform: scale(0.9); opacity: 0.55; }
+            65% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop {
+            animation: popTarget 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* =========================================================
+           4. COMPACT STATS STRIP
+           ========================================================= */
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            flex-shrink: 0;
+            margin-bottom: 10px;
+        }
+
+        .stat-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 8px 6px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+        }
+
+        .stat-value.accent-hit {
+            color: var(--hit-dark);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* =========================================================
+           5. BOTTOM THUMB-ZONE CONTROLS
+           ========================================================= */
+        .controls-zone {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .outcome-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-outcome {
+            height: 64px;
+            border-radius: var(--radius-md);
+            color: #FFFFFF;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        .btn-outcome:active {
+            transform: scale(0.96);
+            filter: brightness(0.95);
+        }
+
+        .btn-miss {
+            background: var(--miss);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);
+        }
+
+        .btn-hit {
+            background: var(--hit);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+        }
+
+        .utility-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.35fr;
+            gap: 8px;
+        }
+
+        .btn-util {
+            height: 40px;
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: var(--shadow-sm);
+            transition: background 0.12s ease, transform 0.1s ease;
+        }
+
+        .btn-util:active {
+            transform: scale(0.96);
+            background: var(--surface-muted);
+        }
+
+        .btn-util.primary {
+            background: var(--text);
+            border-color: var(--text);
+            color: #FFFFFF;
+        }
+
+        .btn-util.primary:active {
+            background: #1E293B;
+        }
+
+        /* =========================================================
+           HISTORY VIEW (Scrollable inside 100dvh)
+           ========================================================= */
+        .chip-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+            scrollbar-width: none;
+        }
+
+        .chip-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chip {
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .chip.active {
+            background: var(--text);
+            border-color: var(--text);
+            color: #FFFFFF;
+        }
+
+        .chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .chart-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+
+        .chart-avg {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--hit-dark);
+        }
+
+        .chart-wrap {
+            width: 100%;
+            height: 112px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chart-empty {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .history-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 8px;
+        }
+
+        .session-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 11px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .session-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .session-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .session-range {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .session-tol {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: var(--surface-muted);
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .session-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .session-note {
+            font-size: 12px;
+            color: var(--text);
+            margin-top: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-style: italic;
+        }
+
+        .session-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .session-pct {
+            font-size: 18px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pct-high { color: var(--hit-dark); }
+        .pct-mid { color: #D97706; }
+        .pct-low { color: var(--miss-dark); }
+
+        .btn-del {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--surface-muted);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-del:active {
+            background: var(--miss-soft);
+            color: var(--miss);
+        }
+
+        .history-empty {
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: var(--radius-md);
+            padding: 28px 16px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .history-footer {
+            flex-shrink: 0;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .footer-summary {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .btn-csv {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: var(--radius-sm);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-csv:active {
+            background: var(--surface-muted);
+        }
+
+        /* =========================================================
+           MODALS & TOAST
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 16px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+
+        .modal-backdrop.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+            animation: popTarget 0.18s ease-out;
+        }
+
+        .modal-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .modal-input {
+            width: 100%;
+            height: 44px;
+            margin-top: 12px;
+            padding: 0 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .modal-input:focus {
+            border-color: var(--hit);
+            background: var(--surface);
+        }
+
+        .modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .btn-modal {
+            height: 44px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .btn-modal-cancel {
+            background: var(--surface-muted);
+            color: var(--text);
+        }
+
+        .btn-modal-confirm {
+            background: var(--hit);
+            color: #FFFFFF;
+        }
+
+        .btn-modal-danger {
+            background: var(--miss);
+            color: #FFFFFF;
+        }
+
+        .toast {
+            position: fixed;
+            top: max(56px, calc(env(safe-area-inset-top) + 48px));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            background: var(--text);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 999px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .toast.hidden {
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-50 min-h-screen flex flex-col selection:bg-emerald-500/30">
+<body>
 
-    <!-- Top Header -->
-    <header class="pt-safe bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-30">
-        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/60">
-                    <!-- Flag / Pin SVG Icon -->
-                    <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <div class="app-shell">
+        <!-- 1. COMPACT TOP BAR -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
                         <line x1="4" y1="22" x2="4" y2="15"></line>
                     </svg>
                 </div>
-                <div>
-                    <h1 class="text-base font-extrabold tracking-tight text-white leading-none">WedgeLab</h1>
-                    <p class="text-[11px] font-medium text-emerald-400 mt-0.5">Yardage Randomizer</p>
-                </div>
+                <span class="brand-title">WedgeLab</span>
             </div>
-            <!-- Cloud Sync Status Pill -->
-            <div id="sync-status" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-medium text-slate-400">
-                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                <span id="sync-text">Connecting...</span>
+
+            <div class="segmented" role="tablist" aria-label="App Views">
+                <button id="tab-practice" class="seg-btn active" type="button" role="tab" aria-selected="true">Practice</button>
+                <button id="tab-history" class="seg-btn" type="button" role="tab" aria-selected="false">History</button>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Main Scrollable Content -->
-    <main class="flex-1 w-full max-w-md mx-auto px-4 pt-4 pb-28">
+        <!-- =========================================================
+             PRACTICE VIEW (Zero-Scroll Flex Column)
+             ========================================================= -->
+        <main id="view-practice" class="view">
+            <!-- 2. COMPACT BOUNDS STRIP -->
+            <div class="bounds-strip">
+                <label class="bound-box" id="box-min">
+                    <span class="bound-label">Min</span>
+                    <input id="input-min" class="bound-input" type="number" inputmode="numeric" pattern="[0-9]*" value="30" min="1" max="400" aria-label="Minimum yardage">
+                </label>
+                <label class="bound-box" id="box-max">
+                    <span class="bound-label">Max</span>
+                    <input id="input-max" class="bound-input" type="number" inputmode="numeric" pattern="[0-9]*" value="120" min="2" max="450" aria-label="Maximum yardage">
+                </label>
+                <label class="bound-box" id="box-tol">
+                    <span class="bound-label">± Tol</span>
+                    <input id="input-tol" class="bound-input" type="number" inputmode="numeric" pattern="[0-9]*" value="5" min="0" max="50" aria-label="Tolerance in yards">
+                </label>
+            </div>
 
-        <!-- ========================================== -->
-        <!-- VIEW 1: PRACTICE                           -->
-        <!-- ========================================== -->
-        <section id="view-practice" class="space-y-4">
+            <div id="range-error" class="range-error hidden">Min must be less than Max</div>
 
-            <!-- Range Setup Card -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Range Setup (Yards)</h2>
-                    <span id="range-badge" class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-                        30–120 yds
-                    </span>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2.5">
-                    <!-- Lower Bound -->
-                    <div>
-                        <label for="input-lower" class="block text-[11px] font-semibold text-slate-400 mb-1">Lower</label>
-                        <input id="input-lower" type="number" inputmode="numeric" pattern="[0-9]*" value="30" min="1" max="400"
-                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
-                    </div>
-                    <!-- Upper Bound -->
-                    <div>
-                        <label for="input-upper" class="block text-[11px] font-semibold text-slate-400 mb-1">Upper</label>
-                        <input id="input-upper" type="number" inputmode="numeric" pattern="[0-9]*" value="120" min="2" max="450"
-                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
-                    </div>
-                    <!-- Tolerance -->
-                    <div>
-                        <label for="input-tolerance" class="block text-[11px] font-semibold text-slate-400 mb-1">Tolerance (±)</label>
-                        <input id="input-tolerance" type="number" inputmode="numeric" pattern="[0-9]*" value="5" min="0" max="50"
-                            class="w-full h-12 px-3 rounded-xl bg-slate-950 border border-slate-700 text-emerald-400 text-lg font-bold text-center focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition">
-                    </div>
-                </div>
-
-                <!-- Validation Error Message -->
-                <p id="range-error" class="hidden mt-2.5 text-xs font-medium text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
-
-                <!-- Generate / New Target Button -->
-                <button id="btn-generate" type="button"
-                    class="mt-3.5 w-full min-h-[50px] rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-base tracking-tight shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 3. CENTER TARGET CARD -->
+            <section class="target-card" aria-live="polite">
+                <button id="btn-reroll" class="btn-reroll hidden" type="button" aria-label="Reroll target yardage" title="Reroll target">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="23 4 23 10 17 10"></polyline>
                         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                     </svg>
-                    <span id="btn-generate-label">Generate Target</span>
-                </button>
-            </div>
-
-            <!-- Target Display Card -->
-            <div class="relative overflow-hidden bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 text-center shadow-2xl">
-                <!-- Subtle emerald glow -->
-                <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-32 bg-emerald-500/15 blur-3xl rounded-full"></div>
-
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Current Target</p>
-
-                <!-- Big High-Contrast Yardage -->
-                <div id="target-display-wrapper" class="my-2">
-                    <div id="target-yardage" class="text-7xl sm:text-8xl font-black tracking-tighter text-white tabular-nums leading-none">
-                        --
-                    </div>
-                    <div class="text-sm font-bold uppercase tracking-widest text-emerald-400 mt-1">Yards</div>
-                </div>
-
-                <!-- Tolerance Window Pill -->
-                <div id="tolerance-window" class="inline-flex items-center gap-1.5 mt-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300">
-                    Tap <span class="text-emerald-400 font-bold">Generate Target</span> to begin
-                </div>
-            </div>
-
-            <!-- Outcome Buttons (Thumb-Friendly) -->
-            <div class="grid grid-cols-2 gap-3">
-                <button id="btn-hit" type="button" disabled
-                    class="min-h-[76px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-lg shadow-lg shadow-emerald-950/60 border border-emerald-400/30 transition flex flex-col items-center justify-center gap-1">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span>I Hit It</span>
                 </button>
 
-                <button id="btn-miss" type="button" disabled
-                    class="min-h-[76px] rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.97] disabled:opacity-35 disabled:pointer-events-none text-white font-extrabold text-lg shadow-lg shadow-rose-950/60 border border-rose-400/30 transition flex flex-col items-center justify-center gap-1">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                    <span>I Miss It</span>
-                </button>
-            </div>
-
-            <!-- Live Session Stats Bar -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Session</h3>
-                    <button id="btn-undo" type="button" disabled
-                        class="min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 7v6h6"></path>
-                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                <!-- Pre-start state -->
+                <div id="target-idle" style="text-align: center;">
+                    <button id="btn-start" class="btn-start" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <circle cx="12" cy="12" r="4"></circle>
                         </svg>
-                        Undo Last
+                        Generate Target
+                    </button>
+                    <p id="start-hint" class="start-hint">Random target between 30–120 yds</p>
+                </div>
+
+                <!-- Active target state -->
+                <div id="target-active" class="hidden" style="text-align: center;">
+                    <div class="target-eyebrow">Target Yardage</div>
+                    <div id="target-number-wrap" class="target-number-wrap">
+                        <span id="target-number" class="target-number">--</span>
+                        <span class="target-unit">YDS</span>
+                    </div>
+                    <div id="tolerance-badge" class="tolerance-badge">Within <strong>±5 yds</strong></div>
+                </div>
+            </section>
+
+            <!-- 4. COMPACT STATS STRIP -->
+            <section class="stats-strip" aria-label="Session Statistics">
+                <div class="stat-pill">
+                    <div id="stat-pct" class="stat-value accent-hit">0%</div>
+                    <div class="stat-label">Hit %</div>
+                </div>
+                <div class="stat-pill">
+                    <div id="stat-record" class="stat-value">0/0</div>
+                    <div class="stat-label">Record</div>
+                </div>
+                <div class="stat-pill">
+                    <div id="stat-streak" class="stat-value">0</div>
+                    <div class="stat-label">Streak</div>
+                </div>
+            </section>
+
+            <!-- 5. BOTTOM THUMB-ZONE CONTROLS -->
+            <section class="controls-zone">
+                <div class="outcome-row">
+                    <button id="btn-miss" class="btn-outcome btn-miss" type="button" disabled>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        Miss
+                    </button>
+                    <button id="btn-hit" class="btn-outcome btn-hit" type="button" disabled>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Hit
                     </button>
                 </div>
 
-                <div class="grid grid-cols-4 gap-2 text-center">
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
-                        <div id="stat-hits" class="text-xl font-extrabold text-emerald-400 tabular-nums">0</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Hits</div>
-                    </div>
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
-                        <div id="stat-misses" class="text-xl font-extrabold text-rose-400 tabular-nums">0</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Misses</div>
-                    </div>
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
-                        <div id="stat-total" class="text-xl font-extrabold text-white tabular-nums">0</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Shots</div>
-                    </div>
-                    <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl py-2.5 px-1">
-                        <div id="stat-pct" class="text-xl font-extrabold text-amber-400 tabular-nums">0%</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Hit %</div>
-                    </div>
+                <div class="utility-row">
+                    <button id="btn-undo" class="btn-util" type="button" disabled>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 7v6h6"></path>
+                            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                        </svg>
+                        Undo
+                    </button>
+                    <button id="btn-reset" class="btn-util" type="button" disabled>
+                        Reset
+                    </button>
+                    <button id="btn-save" class="btn-util primary" type="button" disabled>
+                        Save Session
+                    </button>
                 </div>
+            </section>
+        </main>
 
-                <!-- Save Session Action -->
-                <button id="btn-open-save" type="button" disabled
-                    class="mt-3.5 w-full min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none border border-slate-700 text-white font-bold text-sm transition flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                        <polyline points="7 3 7 8 15 8"></polyline>
-                    </svg>
-                    Save Session &amp; Reset
-                </button>
-            </div>
-        </section>
+        <!-- =========================================================
+             HISTORY VIEW (Scrollable inside 100dvh Shell)
+             ========================================================= -->
+        <section id="view-history" class="view hidden">
+            <!-- Range Filter Chips -->
+            <div id="chip-row" class="chip-row" role="group" aria-label="Filter by yardage range"></div>
 
-        <!-- ========================================== -->
-        <!-- VIEW 2: HISTORY & TRENDS                   -->
-        <!-- ========================================== -->
-        <section id="view-history" class="hidden space-y-4">
-
-            <!-- Summary KPIs -->
-            <div class="grid grid-cols-3 gap-2.5">
-                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
-                    <div id="kpi-sessions" class="text-2xl font-black text-white tabular-nums">0</div>
-                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Sessions</div>
+            <!-- Inline SVG Trend Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">Hit % Trend</span>
+                    <span id="chart-avg" class="chart-avg">Avg: --</span>
                 </div>
-                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
-                    <div id="kpi-shots" class="text-2xl font-black text-white tabular-nums">0</div>
-                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Total Shots</div>
-                </div>
-                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 text-center">
-                    <div id="kpi-hit-pct" class="text-2xl font-black text-emerald-400 tabular-nums">0%</div>
-                    <div class="text-[11px] font-semibold text-slate-400 mt-0.5">Lifetime %</div>
+                <div id="chart-wrap" class="chart-wrap">
+                    <div class="chart-empty">Save a session to see your trend</div>
                 </div>
             </div>
 
-            <!-- Filter & Export Bar -->
-            <div class="flex items-center gap-2.5">
-                <div class="flex-1">
-                    <select id="filter-range" aria-label="Filter by yardage range"
-                        class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
-                        <option value="ALL">All Yardage Ranges</option>
-                    </select>
-                </div>
-                <button id="btn-export-csv" type="button"
-                    class="h-12 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 border border-slate-800 text-xs font-bold text-emerald-400 flex items-center gap-1.5 transition shrink-0">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Scrollable Session List -->
+            <div id="history-list" class="history-scroll"></div>
+
+            <!-- Compact Footer -->
+            <footer class="history-footer">
+                <span id="footer-summary" class="footer-summary">0 sessions · 0 shots</span>
+                <button id="btn-csv" class="btn-csv" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    CSV
+                    Export CSV
                 </button>
-            </div>
-
-            <!-- Progress Chart Card -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Hit % Over Time</h2>
-                    <span id="chart-subtitle" class="text-[11px] font-medium text-slate-500">All sessions</span>
-                </div>
-                <div class="relative h-48 w-full">
-                    <canvas id="progress-chart"></canvas>
-                    <div id="chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-slate-500 text-xs px-4">
-                        <p class="font-semibold text-slate-400">No trend data yet</p>
-                        <p class="mt-1">Save a practice session to start tracking your progress.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Session History List -->
-            <div>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 px-1">Saved Sessions</h2>
-                <div id="history-list" class="space-y-2.5">
-                    <!-- Populated dynamically -->
-                </div>
-            </div>
+            </footer>
         </section>
-    </main>
+    </div>
 
-    <!-- Bottom Tab Navigation (One-Handed iPhone Friendly) -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 pb-safe">
-        <div class="max-w-md mx-auto grid grid-cols-2 px-4 pt-2 pb-1 gap-2">
-            <button id="tab-practice" type="button"
-                class="min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <circle cx="12" cy="12" r="6"></circle>
-                    <circle cx="12" cy="12" r="2"></circle>
-                </svg>
-                <span>Practice</span>
-            </button>
-
-            <button id="tab-history" type="button"
-                class="min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                </svg>
-                <span>History</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- ========================================== -->
-    <!-- MODAL: SAVE SESSION                        -->
-    <!-- ========================================== -->
-    <div id="modal-save" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl animate-pop">
-            <h3 class="text-lg font-extrabold text-white">Save Practice Session</h3>
-            <p id="save-summary-text" class="text-sm text-slate-400 mt-1"></p>
-
-            <div class="mt-4">
-                <label for="input-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Session Note (Optional)</label>
-                <input id="input-note" type="text" maxlength="80" placeholder="e.g., 56° wedge, breezy range"
-                    class="w-full h-12 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500">
-            </div>
-
-            <div class="mt-5 grid grid-cols-2 gap-2.5">
-                <button id="btn-cancel-save" type="button"
-                    class="min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
-                    Cancel
-                </button>
-                <button id="btn-confirm-save" type="button"
-                    class="min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
-                    Save Session
-                </button>
+    <!-- =========================================================
+         MODALS (Save, Reset, Delete)
+         ========================================================= -->
+    <!-- Save Session Modal -->
+    <div id="modal-save" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-save-title">
+        <div class="modal-card">
+            <h2 id="modal-save-title" class="modal-title">Save Session</h2>
+            <p id="modal-save-desc" class="modal-desc"></p>
+            <input id="input-note" class="modal-input" type="text" maxlength="80" placeholder="Optional note (e.g., 56° wedge, slight wind)">
+            <div class="modal-actions">
+                <button id="btn-save-cancel" class="btn-modal btn-modal-cancel" type="button">Cancel</button>
+                <button id="btn-save-confirm" class="btn-modal btn-modal-confirm" type="button">Save</button>
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAL: DELETE CONFIRMATION                 -->
-    <!-- ========================================== -->
-    <div id="modal-delete" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl animate-pop">
-            <h3 class="text-lg font-extrabold text-white">Delete Session?</h3>
-            <p class="text-sm text-slate-400 mt-1">This will permanently remove this session from your history and trend chart.</p>
+    <!-- Reset Confirmation Modal -->
+    <div id="modal-reset" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+        <div class="modal-card">
+            <h2 id="modal-reset-title" class="modal-title">Reset Current Session?</h2>
+            <p class="modal-desc">This clears your current unsaved shots and resets the counter to zero.</p>
+            <div class="modal-actions">
+                <button id="btn-reset-cancel" class="btn-modal btn-modal-cancel" type="button">Cancel</button>
+                <button id="btn-reset-confirm" class="btn-modal btn-modal-danger" type="button">Reset</button>
+            </div>
+        </div>
+    </div>
 
-            <div class="mt-5 grid grid-cols-2 gap-2.5">
-                <button id="btn-cancel-delete" type="button"
-                    class="min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
-                    Cancel
-                </button>
-                <button id="btn-confirm-delete" type="button"
-                    class="min-h-[48px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition">
-                    Delete
-                </button>
+    <!-- Delete History Item Modal -->
+    <div id="modal-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+        <div class="modal-card">
+            <h2 id="modal-delete-title" class="modal-title">Delete Saved Session?</h2>
+            <p class="modal-desc">This session will be permanently removed from your history.</p>
+            <div class="modal-actions">
+                <button id="btn-delete-cancel" class="btn-modal btn-modal-cancel" type="button">Cancel</button>
+                <button id="btn-delete-confirm" class="btn-modal btn-modal-danger" type="button">Delete</button>
             </div>
         </div>
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-800 border border-emerald-500/40 text-white text-xs font-bold shadow-xl">
-    </div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- ========================================== -->
-    <!-- APPLICATION LOGIC & FIREBASE PERSISTENCE   -->
-    <!-- ========================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- =========================================================
+         APPLICATION LOGIC (100% Vanilla JS + localStorage)
+         ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
 
-        // ------------------------------------------
-        // State Management
-        // ------------------------------------------
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let useCloudStorage = false;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'wedgelab-golf-tracker';
+            const STORAGE_KEY_SESSIONS = 'wedgelab_sessions_v2';
+            const STORAGE_KEY_SETTINGS = 'wedgelab_settings_v2';
 
-        // Current live practice session state
-        const session = {
-            lower: 30,
-            upper: 120,
-            tolerance: 5,
-            currentTarget: null,
-            shots: [] // Array of { target: number, hit: boolean }
-        };
+            // ---------------------------------------------------------
+            // State
+            // ---------------------------------------------------------
+            const state = {
+                min: 30,
+                max: 120,
+                tol: 5,
+                target: null,
+                shots: [], // Array of { target: number, hit: boolean }
+                sessions: [],
+                activeFilter: 'ALL',
+                pendingDeleteId: null
+            };
 
-        // Saved sessions loaded from Firestore (or in-memory fallback)
-        let savedSessions = [];
-        let pendingDeleteId = null;
-        let progressChart = null;
+            // ---------------------------------------------------------
+            // DOM References
+            // ---------------------------------------------------------
+            const el = {
+                tabPractice: document.getElementById('tab-practice'),
+                tabHistory: document.getElementById('tab-history'),
+                viewPractice: document.getElementById('view-practice'),
+                viewHistory: document.getElementById('view-history'),
 
-        // ------------------------------------------
-        // DOM References
-        // ------------------------------------------
-        const els = {
-            syncDot: document.getElementById('sync-dot'),
-            syncText: document.getElementById('sync-text'),
+                boxMin: document.getElementById('box-min'),
+                boxMax: document.getElementById('box-max'),
+                boxTol: document.getElementById('box-tol'),
+                inputMin: document.getElementById('input-min'),
+                inputMax: document.getElementById('input-max'),
+                inputTol: document.getElementById('input-tol'),
+                rangeError: document.getElementById('range-error'),
 
-            // Tabs & Views
-            tabPractice: document.getElementById('tab-practice'),
-            tabHistory: document.getElementById('tab-history'),
-            viewPractice: document.getElementById('view-practice'),
-            viewHistory: document.getElementById('view-history'),
+                btnReroll: document.getElementById('btn-reroll'),
+                targetIdle: document.getElementById('target-idle'),
+                targetActive: document.getElementById('target-active'),
+                btnStart: document.getElementById('btn-start'),
+                startHint: document.getElementById('start-hint'),
+                targetNumberWrap: document.getElementById('target-number-wrap'),
+                targetNumber: document.getElementById('target-number'),
+                toleranceBadge: document.getElementById('tolerance-badge'),
 
-            // Practice Inputs & Display
-            inputLower: document.getElementById('input-lower'),
-            inputUpper: document.getElementById('input-upper'),
-            inputTolerance: document.getElementById('input-tolerance'),
-            rangeBadge: document.getElementById('range-badge'),
-            rangeError: document.getElementById('range-error'),
-            btnGenerate: document.getElementById('btn-generate'),
-            btnGenerateLabel: document.getElementById('btn-generate-label'),
-            targetWrapper: document.getElementById('target-display-wrapper'),
-            targetYardage: document.getElementById('target-yardage'),
-            toleranceWindow: document.getElementById('tolerance-window'),
+                statPct: document.getElementById('stat-pct'),
+                statRecord: document.getElementById('stat-record'),
+                statStreak: document.getElementById('stat-streak'),
 
-            // Outcome & Live Stats
-            btnHit: document.getElementById('btn-hit'),
-            btnMiss: document.getElementById('btn-miss'),
-            btnUndo: document.getElementById('btn-undo'),
-            statHits: document.getElementById('stat-hits'),
-            statMisses: document.getElementById('stat-misses'),
-            statTotal: document.getElementById('stat-total'),
-            statPct: document.getElementById('stat-pct'),
-            btnOpenSave: document.getElementById('btn-open-save'),
+                btnMiss: document.getElementById('btn-miss'),
+                btnHit: document.getElementById('btn-hit'),
+                btnUndo: document.getElementById('btn-undo'),
+                btnReset: document.getElementById('btn-reset'),
+                btnSave: document.getElementById('btn-save'),
 
-            // History View
-            kpiSessions: document.getElementById('kpi-sessions'),
-            kpiShots: document.getElementById('kpi-shots'),
-            kpiHitPct: document.getElementById('kpi-hit-pct'),
-            filterRange: document.getElementById('filter-range'),
-            btnExportCsv: document.getElementById('btn-export-csv'),
-            chartCanvas: document.getElementById('progress-chart'),
-            chartEmpty: document.getElementById('chart-empty'),
-            chartSubtitle: document.getElementById('chart-subtitle'),
-            historyList: document.getElementById('history-list'),
+                chipRow: document.getElementById('chip-row'),
+                chartWrap: document.getElementById('chart-wrap'),
+                chartAvg: document.getElementById('chart-avg'),
+                historyList: document.getElementById('history-list'),
+                footerSummary: document.getElementById('footer-summary'),
+                btnCsv: document.getElementById('btn-csv'),
 
-            // Modals & Toast
-            modalSave: document.getElementById('modal-save'),
-            saveSummaryText: document.getElementById('save-summary-text'),
-            inputNote: document.getElementById('input-note'),
-            btnCancelSave: document.getElementById('btn-cancel-save'),
-            btnConfirmSave: document.getElementById('btn-confirm-save'),
-            modalDelete: document.getElementById('modal-delete'),
-            btnCancelDelete: document.getElementById('btn-cancel-delete'),
-            btnConfirmDelete: document.getElementById('btn-confirm-delete'),
-            toast: document.getElementById('toast')
-        };
+                modalSave: document.getElementById('modal-save'),
+                modalSaveDesc: document.getElementById('modal-save-desc'),
+                inputNote: document.getElementById('input-note'),
+                btnSaveCancel: document.getElementById('btn-save-cancel'),
+                btnSaveConfirm: document.getElementById('btn-save-confirm'),
 
-        // ------------------------------------------
-        // Utility Helpers
-        // ------------------------------------------
-        let toastTimer = null;
-        function showToast(message) {
-            els.toast.textContent = message;
-            els.toast.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                els.toast.classList.add('hidden');
-            }, 2400);
-        }
+                modalReset: document.getElementById('modal-reset'),
+                btnResetCancel: document.getElementById('btn-reset-cancel'),
+                btnResetConfirm: document.getElementById('btn-reset-confirm'),
 
-        function setSyncStatus(state, label) {
-            els.syncText.textContent = label;
-            els.syncDot.className = 'w-2 h-2 rounded-full';
-            if (state === 'ok') {
-                els.syncDot.classList.add('bg-emerald-400');
-            } else if (state === 'loading') {
-                els.syncDot.classList.add('bg-amber-400', 'animate-pulse');
-            } else {
-                els.syncDot.classList.add('bg-slate-400');
-            }
-        }
+                modalDelete: document.getElementById('modal-delete'),
+                btnDeleteCancel: document.getElementById('btn-delete-cancel'),
+                btnDeleteConfirm: document.getElementById('btn-delete-confirm'),
 
-        function validateRange() {
-            const lower = parseInt(els.inputLower.value, 10);
-            const upper = parseInt(els.inputUpper.value, 10);
-            const tolRaw = els.inputTolerance.value.trim();
-            const tolerance = tolRaw === '' ? 0 : parseInt(tolRaw, 10);
+                toast: document.getElementById('toast')
+            };
 
-            if (isNaN(lower) || isNaN(upper)) {
-                showRangeError('Please enter valid numbers for both lower and upper bounds.');
-                return false;
-            }
-            if (lower < 0 || upper < 1) {
-                showRangeError('Yardage bounds must be positive numbers.');
-                return false;
-            }
-            if (lower >= upper) {
-                showRangeError('Lower bound must be less than upper bound.');
-                return false;
-            }
-            if (isNaN(tolerance) || tolerance < 0) {
-                showRangeError('Tolerance must be 0 or greater.');
-                return false;
+            // ---------------------------------------------------------
+            // Storage Helpers (Safe localStorage)
+            // ---------------------------------------------------------
+            function loadFromStorage() {
+                try {
+                    const rawSessions = localStorage.getItem(STORAGE_KEY_SESSIONS);
+                    if (rawSessions) {
+                        const parsed = JSON.parse(rawSessions);
+                        if (Array.isArray(parsed)) {
+                            state.sessions = parsed;
+                        }
+                    }
+                    const rawSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                    if (rawSettings) {
+                        const s = JSON.parse(rawSettings);
+                        if (Number.isInteger(s.min) && Number.isInteger(s.max) && s.min < s.max) {
+                            state.min = s.min;
+                            state.max = s.max;
+                            el.inputMin.value = s.min;
+                            el.inputMax.value = s.max;
+                        }
+                        if (Number.isInteger(s.tol) && s.tol >= 0) {
+                            state.tol = s.tol;
+                            el.inputTol.value = s.tol;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Storage load failed:', err);
+                }
             }
 
-            els.rangeError.classList.add('hidden');
-            session.lower = lower;
-            session.upper = upper;
-            session.tolerance = tolerance;
-            els.rangeBadge.textContent = `${lower}–${upper} yds`;
-            return true;
-        }
-
-        function showRangeError(msg) {
-            els.rangeError.textContent = msg;
-            els.rangeError.classList.remove('hidden');
-        }
-
-        function generateRandomYardage(previousTarget = null) {
-            const min = session.lower;
-            const max = session.upper;
-            let next = Math.floor(Math.random() * (max - min + 1)) + min;
-            // Avoid repeating the exact same yardage back-to-back if range allows
-            if (previousTarget !== null && max - min >= 1 && next === previousTarget) {
-                next = Math.floor(Math.random() * (max - min + 1)) + min;
-            }
-            return next;
-        }
-
-        // ------------------------------------------
-        // Practice UI Updates
-        // ------------------------------------------
-        function renderTarget() {
-            if (session.currentTarget === null) {
-                els.targetYardage.textContent = '--';
-                els.toleranceWindow.innerHTML = 'Tap <span class="text-emerald-400 font-bold">Generate Target</span> to begin';
-                els.btnHit.disabled = true;
-                els.btnMiss.disabled = true;
-                els.btnGenerateLabel.textContent = 'Generate Target';
-                return;
+            function saveSessionsToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(state.sessions));
+                } catch (err) {
+                    console.error('Storage save failed:', err);
+                    showToast('Could not save to device storage');
+                }
             }
 
-            // Trigger subtle pop animation
-            els.targetWrapper.classList.remove('animate-pop');
-            void els.targetWrapper.offsetWidth;
-            els.targetWrapper.classList.add('animate-pop');
-
-            els.targetYardage.textContent = session.currentTarget;
-            if (session.tolerance > 0) {
-                const lowWin = Math.max(0, session.currentTarget - session.tolerance);
-                const highWin = session.currentTarget + session.tolerance;
-                els.toleranceWindow.innerHTML = `Target window: <span class="text-emerald-400 font-bold">±${session.tolerance} yds</span> (${lowWin}–${highWin} yds)`;
-            } else {
-                els.toleranceWindow.innerHTML = `Exact target: <span class="text-emerald-400 font-bold">${session.currentTarget} yds</span>`;
+            function saveSettingsToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
+                        min: state.min,
+                        max: state.max,
+                        tol: state.tol
+                    }));
+                } catch (err) {
+                    // Non-critical
+                }
             }
 
-            els.btnHit.disabled = false;
-            els.btnMiss.disabled = false;
-            els.btnGenerateLabel.textContent = 'Skip / New Target';
-        }
+            // ---------------------------------------------------------
+            // Toast Helper
+            // ---------------------------------------------------------
+            let toastTimeout = null;
+            function showToast(msg) {
+                el.toast.textContent = msg;
+                el.toast.classList.remove('hidden');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    el.toast.classList.add('hidden');
+                }, 2000);
+            }
 
-        function renderLiveStats() {
-            const total = session.shots.length;
-            const hits = session.shots.filter(s => s.hit).length;
-            const misses = total - hits;
-            const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
+            // ---------------------------------------------------------
+            // Bounds Validation & Randomizer
+            // ---------------------------------------------------------
+            function validateBounds() {
+                const minVal = parseInt(el.inputMin.value, 10);
+                const maxVal = parseInt(el.inputMax.value, 10);
+                const tolRaw = el.inputTol.value.trim();
+                const tolVal = tolRaw === '' ? 0 : parseInt(tolRaw, 10);
 
-            els.statHits.textContent = hits;
-            els.statMisses.textContent = misses;
-            els.statTotal.textContent = total;
-            els.statPct.textContent = `${pct}%`;
+                el.boxMin.classList.remove('invalid');
+                el.boxMax.classList.remove('invalid');
+                el.boxTol.classList.remove('invalid');
 
-            els.btnUndo.disabled = total === 0;
-            els.btnOpenSave.disabled = total === 0;
-        }
+                let errorMsg = '';
 
-        function handleGenerate() {
-            if (!validateRange()) return;
-            session.currentTarget = generateRandomYardage(session.currentTarget);
-            renderTarget();
-        }
+                if (isNaN(minVal) || minVal < 0) {
+                    el.boxMin.classList.add('invalid');
+                    errorMsg = 'Enter a valid Min yardage';
+                } else if (isNaN(maxVal) || maxVal < 1) {
+                    el.boxMax.classList.add('invalid');
+                    errorMsg = 'Enter a valid Max yardage';
+                } else if (minVal >= maxVal) {
+                    el.boxMin.classList.add('invalid');
+                    el.boxMax.classList.add('invalid');
+                    errorMsg = 'Min must be less than Max';
+                } else if (isNaN(tolVal) || tolVal < 0) {
+                    el.boxTol.classList.add('invalid');
+                    errorMsg = 'Tolerance must be 0 or more';
+                }
 
-        function recordShot(isHit) {
-            if (session.currentTarget === null) return;
-            if (!validateRange()) return;
+                if (errorMsg) {
+                    el.rangeError.textContent = errorMsg;
+                    el.rangeError.classList.remove('hidden');
+                    return false;
+                }
 
-            session.shots.push({
-                target: session.currentTarget,
-                hit: isHit
-            });
+                el.rangeError.classList.add('hidden');
+                state.min = minVal;
+                state.max = maxVal;
+                state.tol = tolVal;
+                el.startHint.textContent = `Random target between ${state.min}–${state.max} yds`;
+                saveSettingsToStorage();
 
-            // Immediately generate the next target
-            session.currentTarget = generateRandomYardage(session.currentTarget);
-            renderTarget();
-            renderLiveStats();
-        }
+                // Update tolerance badge immediately if active
+                if (state.target !== null) {
+                    renderToleranceBadge();
+                }
+                return true;
+            }
 
-        function undoLastShot() {
-            if (session.shots.length === 0) return;
-            const last = session.shots.pop();
-            // Restore the yardage of the undone shot
-            session.currentTarget = last.target;
-            renderTarget();
-            renderLiveStats();
-            showToast('Last shot undone');
-        }
+            function rollYardage(previous = null) {
+                const range = state.max - state.min + 1;
+                let next = Math.floor(Math.random() * range) + state.min;
+                // Avoid immediate repeat when possible
+                if (previous !== null && range > 1 && next === previous) {
+                    next = Math.floor(Math.random() * range) + state.min;
+                }
+                return next;
+            }
 
-        // ------------------------------------------
-        // Firebase Initialization & Persistence
-        // ------------------------------------------
-        async function initFirebase() {
-            try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    setSyncStatus('local', 'Session Only');
-                    renderHistoryView();
+            // ---------------------------------------------------------
+            // Practice View Rendering
+            // ---------------------------------------------------------
+            function renderToleranceBadge() {
+                if (state.tol > 0) {
+                    const low = Math.max(0, state.target - state.tol);
+                    const high = state.target + state.tol;
+                    el.toleranceBadge.innerHTML = `Within <strong>±${state.tol} yds</strong> (${low}–${high})`;
+                } else {
+                    el.toleranceBadge.innerHTML = `Exact target: <strong>${state.target} yds</strong>`;
+                }
+            }
+
+            function renderTarget(animate = true) {
+                if (state.target === null) {
+                    el.targetIdle.classList.remove('hidden');
+                    el.targetActive.classList.add('hidden');
+                    el.btnReroll.classList.add('hidden');
+                    el.btnHit.disabled = true;
+                    el.btnMiss.disabled = true;
                     return;
                 }
 
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
+                el.targetIdle.classList.add('hidden');
+                el.targetActive.classList.remove('hidden');
+                el.btnReroll.classList.remove('hidden');
+                el.btnHit.disabled = false;
+                el.btnMiss.disabled = false;
 
-                // RULE 3: Auth BEFORE any Firestore queries
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
+                el.targetNumber.textContent = state.target;
+                renderToleranceBadge();
+
+                if (animate) {
+                    el.targetNumberWrap.classList.remove('animate-pop');
+                    void el.targetNumberWrap.offsetWidth;
+                    el.targetNumberWrap.classList.add('animate-pop');
                 }
-
-                useCloudStorage = true;
-                setSyncStatus('ok', 'Cloud Synced');
-                subscribeToSessions();
-            } catch (err) {
-                console.error('Firebase init error:', err);
-                setSyncStatus('local', 'Offline Mode');
-                renderHistoryView();
             }
-        }
 
-        function getSessionsCollectionRef() {
-            // RULE 1: Strict private user path
-            return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'golf_sessions');
-        }
-
-        function subscribeToSessions() {
-            if (!currentUser || !db) return;
-
-            // RULE 2: Simple collection query, sort/filter in JS memory
-            const colRef = getSessionsCollectionRef();
-            onSnapshot(
-                colRef,
-                (snapshot) => {
-                    const items = [];
-                    snapshot.forEach((docSnap) => {
-                        items.push({ id: docSnap.id, ...docSnap.data() });
-                    });
-                    // Sort newest first in JS memory
-                    items.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                    savedSessions = items;
-                    renderHistoryView();
-                },
-                (error) => {
-                    console.error('Firestore listener error:', error);
-                    setSyncStatus('local', 'Sync Error');
+            function getCurrentStreak() {
+                let streak = 0;
+                for (let i = state.shots.length - 1; i >= 0; i--) {
+                    if (state.shots[i].hit) streak++;
+                    else break;
                 }
-            );
-        }
-
-        async function saveCurrentSession(noteText) {
-            const total = session.shots.length;
-            if (total === 0) return;
-
-            const hits = session.shots.filter(s => s.hit).length;
-            const misses = total - hits;
-            const hitPct = Math.round((hits / total) * 100);
-
-            const record = {
-                timestamp: Date.now(),
-                lowerBound: session.lower,
-                upperBound: session.upper,
-                tolerance: session.tolerance,
-                hits,
-                misses,
-                totalShots: total,
-                hitPercentage: hitPct,
-                note: noteText.trim()
-            };
-
-            try {
-                if (useCloudStorage && currentUser && db) {
-                    await addDoc(getSessionsCollectionRef(), record);
-                } else {
-                    savedSessions.unshift({ id: 'local-' + Date.now(), ...record });
-                    renderHistoryView();
-                }
-
-                // Reset active session
-                session.shots = [];
-                session.currentTarget = null;
-                renderTarget();
-                renderLiveStats();
-                showToast('Session saved!');
-            } catch (err) {
-                console.error('Failed to save session:', err);
-                showToast('Error saving session');
-            }
-        }
-
-        async function deleteSessionById(id) {
-            if (!id) return;
-            try {
-                if (useCloudStorage && currentUser && db && !id.startsWith('local-')) {
-                    const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'golf_sessions', id);
-                    await deleteDoc(docRef);
-                } else {
-                    savedSessions = savedSessions.filter(s => s.id !== id);
-                    renderHistoryView();
-                }
-                showToast('Session deleted');
-            } catch (err) {
-                console.error('Failed to delete session:', err);
-                showToast('Error deleting session');
-            }
-        }
-
-        // ------------------------------------------
-        // History & Trends Rendering
-        // ------------------------------------------
-        function getRangeKey(s) {
-            return `${s.lowerBound}–${s.upperBound} yds`;
-        }
-
-        function updateRangeFilterOptions() {
-            const currentVal = els.filterRange.value;
-            const uniqueRanges = [...new Set(savedSessions.map(getRangeKey))];
-
-            els.filterRange.innerHTML = '<option value="ALL">All Yardage Ranges</option>';
-            uniqueRanges.forEach(rangeStr => {
-                const opt = document.createElement('option');
-                opt.value = rangeStr;
-                opt.textContent = rangeStr;
-                els.filterRange.appendChild(opt);
-            });
-
-            if (uniqueRanges.includes(currentVal)) {
-                els.filterRange.value = currentVal;
-            } else {
-                els.filterRange.value = 'ALL';
-            }
-        }
-
-        function renderHistoryView() {
-            updateRangeFilterOptions();
-
-            const selectedRange = els.filterRange.value;
-            const filtered = selectedRange === 'ALL'
-                ? savedSessions
-                : savedSessions.filter(s => getRangeKey(s) === selectedRange);
-
-            // 1. Update Summary KPIs (reflecting filtered view)
-            const totalSessions = filtered.length;
-            const lifetimeShots = filtered.reduce((acc, s) => acc + (s.totalShots || 0), 0);
-            const lifetimeHits = filtered.reduce((acc, s) => acc + (s.hits || 0), 0);
-            const lifetimePct = lifetimeShots > 0 ? Math.round((lifetimeHits / lifetimeShots) * 100) : 0;
-
-            els.kpiSessions.textContent = totalSessions;
-            els.kpiShots.textContent = lifetimeShots;
-            els.kpiHitPct.textContent = `${lifetimePct}%`;
-
-            // 2. Update Chart
-            els.chartSubtitle.textContent = selectedRange === 'ALL' ? 'All sessions' : selectedRange;
-            renderProgressChart(filtered);
-
-            // 3. Render Session List
-            if (filtered.length === 0) {
-                els.historyList.innerHTML = `
-                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 text-center text-slate-400 text-sm">
-                        No saved sessions yet. Complete a practice session and tap <span class="text-white font-semibold">Save Session</span>.
-                    </div>
-                `;
-                return;
+                return streak;
             }
 
-            els.historyList.innerHTML = filtered.map(s => {
-                const dateObj = new Date(s.timestamp);
-                const dateStr = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-                const timeStr = dateObj.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-                const pctColor = s.hitPercentage >= 70 ? 'text-emerald-400' : (s.hitPercentage >= 45 ? 'text-amber-400' : 'text-rose-400');
-                const tolText = s.tolerance > 0 ? `±${s.tolerance} yds` : 'Exact';
-                const safeNote = s.note ? escapeHtml(s.note) : '';
+            function renderStats() {
+                const total = state.shots.length;
+                const hits = state.shots.filter(s => s.hit).length;
+                const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
+                const streak = getCurrentStreak();
 
-                return `
-                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-extrabold text-white">${s.lowerBound}–${s.upperBound} yds</span>
-                                <span class="text-[11px] font-semibold text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-full">${tolText}</span>
-                            </div>
-                            <div class="text-xs text-slate-400 mt-1">
-                                ${dateStr} · ${timeStr} · <span class="text-slate-300 font-semibold">${s.hits}/${s.totalShots} hits</span>
-                            </div>
-                            ${safeNote ? `<p class="text-xs text-emerald-300/90 mt-1.5 truncate">"${safeNote}"</p>` : ''}
-                        </div>
+                el.statPct.textContent = `${pct}%`;
+                el.statRecord.textContent = `${hits}/${total}`;
+                el.statStreak.textContent = streak;
 
-                        <div class="flex items-center gap-3 shrink-0">
-                            <div class="text-right">
-                                <div class="text-xl font-black tabular-nums ${pctColor}">${s.hitPercentage}%</div>
-                            </div>
-                            <button type="button" data-delete-id="${s.id}" aria-label="Delete session"
-                                class="btn-delete-session w-10 h-10 rounded-xl bg-slate-950 hover:bg-rose-500/20 border border-slate-800 hover:border-rose-500/40 text-slate-500 hover:text-rose-400 flex items-center justify-center transition">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+                const hasShots = total > 0;
+                el.btnUndo.disabled = !hasShots;
+                el.btnReset.disabled = !hasShots && state.target === null;
+                el.btnSave.disabled = !hasShots;
+            }
 
-            // Bind delete buttons
-            els.historyList.querySelectorAll('.btn-delete-session').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    pendingDeleteId = btn.getAttribute('data-delete-id');
-                    els.modalDelete.classList.remove('hidden');
+            // ---------------------------------------------------------
+            // Practice Actions
+            // ---------------------------------------------------------
+            function startOrReroll() {
+                if (!validateBounds()) return;
+                state.target = rollYardage(state.target);
+                renderTarget(true);
+                renderStats();
+            }
+
+            function logShot(isHit) {
+                if (state.target === null) return;
+                if (!validateBounds()) return;
+
+                state.shots.push({
+                    target: state.target,
+                    hit: isHit
                 });
-            });
-        }
 
-        function escapeHtml(str) {
-            return str.replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            })[m]);
-        }
+                // Roll next target immediately
+                state.target = rollYardage(state.target);
+                renderTarget(true);
+                renderStats();
+            }
 
-        function renderProgressChart(sessions) {
-            if (sessions.length === 0) {
-                els.chartEmpty.classList.remove('hidden');
-                if (progressChart) {
-                    progressChart.destroy();
-                    progressChart = null;
+            function undoShot() {
+                if (state.shots.length === 0) return;
+                const prev = state.shots.pop();
+                state.target = prev.target;
+                renderTarget(false);
+                renderStats();
+                showToast('Last shot undone');
+            }
+
+            function resetSession() {
+                state.shots = [];
+                state.target = null;
+                renderTarget(false);
+                renderStats();
+            }
+
+            function saveSession(note) {
+                const total = state.shots.length;
+                if (total === 0) return;
+
+                const hits = state.shots.filter(s => s.hit).length;
+                const pct = Math.round((hits / total) * 100);
+
+                const newSession = {
+                    id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    timestamp: Date.now(),
+                    min: state.min,
+                    max: state.max,
+                    tol: state.tol,
+                    hits: hits,
+                    misses: total - hits,
+                    total: total,
+                    pct: pct,
+                    note: note.trim()
+                };
+
+                state.sessions.unshift(newSession);
+                saveSessionsToStorage();
+                resetSession();
+                showToast('Session saved');
+            }
+
+            // ---------------------------------------------------------
+            // History View Rendering (Chips, Inline SVG Chart, List)
+            // ---------------------------------------------------------
+            function getRangeLabel(s) {
+                return `${s.min}–${s.max} yds`;
+            }
+
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                })[m]);
+            }
+
+            function renderHistory() {
+                // 1. Build Range Filter Chips
+                const uniqueRanges = [...new Set(state.sessions.map(getRangeLabel))];
+                if (state.activeFilter !== 'ALL' && !uniqueRanges.includes(state.activeFilter)) {
+                    state.activeFilter = 'ALL';
                 }
-                return;
+
+                const chipsHtml = [
+                    `<button type="button" class="chip ${state.activeFilter === 'ALL' ? 'active' : ''}" data-range="ALL">All</button>`,
+                    ...uniqueRanges.map(r =>
+                        `<button type="button" class="chip ${state.activeFilter === r ? 'active' : ''}" data-range="${escapeHtml(r)}">${escapeHtml(r)}</button>`
+                    )
+                ].join('');
+                el.chipRow.innerHTML = chipsHtml;
+
+                el.chipRow.querySelectorAll('.chip').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.activeFilter = btn.getAttribute('data-range');
+                        renderHistory();
+                    });
+                });
+
+                // 2. Filter Sessions
+                const filtered = state.activeFilter === 'ALL'
+                    ? state.sessions
+                    : state.sessions.filter(s => getRangeLabel(s) === state.activeFilter);
+
+                // 3. Footer Summary & Chart Average
+                const totalShots = filtered.reduce((acc, s) => acc + s.total, 0);
+                const totalHits = filtered.reduce((acc, s) => acc + s.hits, 0);
+                const avgPct = totalShots > 0 ? Math.round((totalHits / totalShots) * 100) : null;
+
+                el.footerSummary.textContent = `${filtered.length} ${filtered.length === 1 ? 'session' : 'sessions'} · ${totalShots} shots`;
+                el.chartAvg.textContent = avgPct !== null ? `Avg: ${avgPct}%` : 'Avg: --';
+
+                // 4. Render Inline SVG Line Chart
+                renderSvgChart(filtered);
+
+                // 5. Render Session List
+                if (filtered.length === 0) {
+                    el.historyList.innerHTML = `<div class="history-empty">No saved sessions yet.<br>Finish a practice set and tap <strong>Save Session</strong>.</div>`;
+                    return;
+                }
+
+                el.historyList.innerHTML = filtered.map(s => {
+                    const d = new Date(s.timestamp);
+                    const dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                    const timeStr = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+                    const pctClass = s.pct >= 70 ? 'pct-high' : (s.pct >= 45 ? 'pct-mid' : 'pct-low');
+                    const tolStr = s.tol > 0 ? `±${s.tol}y` : 'Exact';
+                    const noteHtml = s.note ? `<div class="session-note">"${escapeHtml(s.note)}"</div>` : '';
+
+                    return `
+                        <div class="session-item">
+                            <div class="session-info">
+                                <div class="session-top">
+                                    <span class="session-range">${s.min}–${s.max} yds</span>
+                                    <span class="session-tol">${tolStr}</span>
+                                </div>
+                                <div class="session-meta">${dateStr} · ${timeStr} · ${s.hits}/${s.total} hits</div>
+                                ${noteHtml}
+                            </div>
+                            <div class="session-right">
+                                <span class="session-pct ${pctClass}">${s.pct}%</span>
+                                <button type="button" class="btn-del" data-del-id="${s.id}" aria-label="Delete session">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                el.historyList.querySelectorAll('.btn-del').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.pendingDeleteId = btn.getAttribute('data-del-id');
+                        el.modalDelete.classList.remove('hidden');
+                    });
+                });
             }
 
-            els.chartEmpty.classList.add('hidden');
+            function renderSvgChart(sessions) {
+                if (sessions.length === 0) {
+                    el.chartWrap.innerHTML = `<div class="chart-empty">Save a session to see your Hit % trend</div>`;
+                    return;
+                }
 
-            // Chronological order (oldest -> newest) for line chart
-            const chrono = [...sessions].reverse();
-            const labels = chrono.map(s => {
-                const d = new Date(s.timestamp);
-                return `${d.getMonth() + 1}/${d.getDate()}`;
+                // Chronological order (oldest -> newest), cap at last 20 for clean readability
+                const data = [...sessions].reverse().slice(-20);
+                const w = 320;
+                const h = 104;
+                const padL = 28;
+                const padR = 12;
+                const padT = 10;
+                const padB = 20;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+
+                const points = data.map((s, idx) => {
+                    const x = data.length === 1
+                        ? padL + plotW / 2
+                        : padL + (idx / (data.length - 1)) * plotW;
+                    const y = padT + plotH - (s.pct / 100) * plotH;
+                    return { x, y, pct: s.pct, date: new Date(s.timestamp) };
+                });
+
+                const polylinePts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                const areaPts = `${points[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} ${polylinePts} ${points[points.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+                // Y-axis gridlines (0%, 50%, 100%)
+                const gridLines = [0, 50, 100].map(val => {
+                    const y = padT + plotH - (val / 100) * plotH;
+                    return `
+                        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${val === 0 ? '0' : '3,3'}"/>
+                        <text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="9" font-weight="600" fill="#94A3B8">${val}%</text>
+                    `;
+                }).join('');
+
+                // X-axis first & last date labels
+                const fmtDate = d => `${d.getMonth() + 1}/${d.getDate()}`;
+                const xLabels = points.length === 1
+                    ? `<text x="${points[0].x}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="600" fill="#94A3B8">${fmtDate(points[0].date)}</text>`
+                    : `
+                        <text x="${padL}" y="${h - 4}" text-anchor="start" font-size="9" font-weight="600" fill="#94A3B8">${fmtDate(points[0].date)}</text>
+                        <text x="${w - padR}" y="${h - 4}" text-anchor="end" font-size="9" font-weight="600" fill="#94A3B8">${fmtDate(points[points.length - 1].date)}</text>
+                    `;
+
+                const dots = points.map(p =>
+                    `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>`
+                ).join('');
+
+                el.chartWrap.innerHTML = `
+                    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none" aria-label="Hit percentage trend chart">
+                        <defs>
+                            <linearGradient id="hitGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#10B981" stop-opacity="0.24"/>
+                                <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"/>
+                            </linearGradient>
+                        </defs>
+                        ${gridLines}
+                        ${points.length > 1 ? `<polygon points="${areaPts}" fill="url(#hitGrad)"/>` : ''}
+                        ${points.length > 1 ? `<polyline points="${polylinePts}" fill="none" stroke="#10B981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                        ${dots}
+                        ${xLabels}
+                    </svg>
+                `;
+            }
+
+            // ---------------------------------------------------------
+            // Export CSV
+            // ---------------------------------------------------------
+            function exportCsv() {
+                if (state.sessions.length === 0) {
+                    showToast('No sessions to export');
+                    return;
+                }
+                const header = ['Date', 'Min (yds)', 'Max (yds)', 'Tolerance (yds)', 'Hits', 'Misses', 'Total', 'Hit %', 'Note'];
+                const rows = state.sessions.map(s => [
+                    new Date(s.timestamp).toISOString(),
+                    s.min,
+                    s.max,
+                    s.tol,
+                    s.hits,
+                    s.misses,
+                    s.total,
+                    s.pct,
+                    `"${(s.note || '').replace(/"/g, '""')}"`
+                ]);
+                const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `wedgelab-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('CSV exported');
+            }
+
+            // ---------------------------------------------------------
+            // Tab Navigation
+            // ---------------------------------------------------------
+            function switchTab(tab) {
+                const isPractice = tab === 'practice';
+                el.viewPractice.classList.toggle('hidden', !isPractice);
+                el.viewHistory.classList.toggle('hidden', isPractice);
+
+                el.tabPractice.classList.toggle('active', isPractice);
+                el.tabHistory.classList.toggle('active', !isPractice);
+                el.tabPractice.setAttribute('aria-selected', String(isPractice));
+                el.tabHistory.setAttribute('aria-selected', String(!isPractice));
+
+                if (!isPractice) {
+                    renderHistory();
+                }
+            }
+
+            // ---------------------------------------------------------
+            // Event Listeners
+            // ---------------------------------------------------------
+            el.tabPractice.addEventListener('click', () => switchTab('practice'));
+            el.tabHistory.addEventListener('click', () => switchTab('history'));
+
+            [el.inputMin, el.inputMax, el.inputTol].forEach(inp => {
+                inp.addEventListener('input', validateBounds);
             });
-            const dataPoints = chrono.map(s => s.hitPercentage);
 
-            if (progressChart) {
-                progressChart.destroy();
-            }
+            el.btnStart.addEventListener('click', startOrReroll);
+            el.btnReroll.addEventListener('click', startOrReroll);
+            el.btnHit.addEventListener('click', () => logShot(true));
+            el.btnMiss.addEventListener('click', () => logShot(false));
+            el.btnUndo.addEventListener('click', undoShot);
 
-            const ctx = els.chartCanvas.getContext('2d');
-            const gradient = ctx.createLinearGradient(0, 0, 0, 180);
-            gradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
-            gradient.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
-
-            progressChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Hit %',
-                        data: dataPoints,
-                        borderColor: '#10b981',
-                        backgroundColor: gradient,
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.32,
-                        pointBackgroundColor: '#34d399',
-                        pointBorderColor: '#020617',
-                        pointBorderWidth: 2,
-                        pointRadius: 4.5,
-                        pointHoverRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0f172a',
-                            titleColor: '#f8fafc',
-                            bodyColor: '#34d399',
-                            borderColor: '#334155',
-                            borderWidth: 1,
-                            padding: 10,
-                            callbacks: {
-                                label: (ctx) => `Hit Rate: ${ctx.parsed.y}%`
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            min: 0,
-                            max: 100,
-                            ticks: {
-                                stepSize: 25,
-                                color: '#94a3b8',
-                                font: { size: 11, weight: '600' },
-                                callback: (v) => v + '%'
-                            },
-                            grid: {
-                                color: 'rgba(51, 65, 85, 0.45)',
-                                drawBorder: false
-                            }
-                        },
-                        x: {
-                            ticks: {
-                                color: '#94a3b8',
-                                font: { size: 11, weight: '600' },
-                                maxTicksLimit: 7
-                            },
-                            grid: { display: false }
-                        }
-                    }
+            // Reset Modal
+            el.btnReset.addEventListener('click', () => {
+                if (state.shots.length === 0) {
+                    resetSession();
+                } else {
+                    el.modalReset.classList.remove('hidden');
                 }
             });
-        }
+            el.btnResetCancel.addEventListener('click', () => el.modalReset.classList.add('hidden'));
+            el.btnResetConfirm.addEventListener('click', () => {
+                el.modalReset.classList.add('hidden');
+                resetSession();
+                showToast('Session reset');
+            });
 
-        function exportHistoryToCSV() {
-            if (savedSessions.length === 0) {
-                showToast('No sessions to export');
-                return;
-            }
-            const headers = ['Date', 'Lower Bound (yds)', 'Upper Bound (yds)', 'Tolerance (yds)', 'Hits', 'Misses', 'Total Shots', 'Hit %', 'Note'];
-            const rows = savedSessions.map(s => [
-                new Date(s.timestamp).toISOString(),
-                s.lowerBound,
-                s.upperBound,
-                s.tolerance,
-                s.hits,
-                s.misses,
-                s.totalShots,
-                s.hitPercentage,
-                `"${(s.note || '').replace(/"/g, '""')}"`
-            ]);
+            // Save Modal
+            el.btnSave.addEventListener('click', () => {
+                const total = state.shots.length;
+                const hits = state.shots.filter(s => s.hit).length;
+                const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
+                el.modalSaveDesc.textContent = `${state.min}–${state.max} yds · ${hits}/${total} hits (${pct}%)`;
+                el.inputNote.value = '';
+                el.modalSave.classList.remove('hidden');
+                setTimeout(() => el.inputNote.focus(), 50);
+            });
+            el.btnSaveCancel.addEventListener('click', () => el.modalSave.classList.add('hidden'));
+            el.btnSaveConfirm.addEventListener('click', () => {
+                el.modalSave.classList.add('hidden');
+                saveSession(el.inputNote.value);
+            });
 
-            const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `wedgelab-history-${new Date().toISOString().slice(0, 10)}.csv`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-            showToast('CSV exported');
-        }
+            // Delete Modal
+            el.btnDeleteCancel.addEventListener('click', () => {
+                state.pendingDeleteId = null;
+                el.modalDelete.classList.add('hidden');
+            });
+            el.btnDeleteConfirm.addEventListener('click', () => {
+                if (state.pendingDeleteId) {
+                    state.sessions = state.sessions.filter(s => s.id !== state.pendingDeleteId);
+                    saveSessionsToStorage();
+                    state.pendingDeleteId = null;
+                    renderHistory();
+                    showToast('Session deleted');
+                }
+                el.modalDelete.classList.add('hidden');
+            });
 
-        // ------------------------------------------
-        // Navigation & Event Listeners
-        // ------------------------------------------
-        function switchTab(tab) {
-            if (tab === 'practice') {
-                els.viewPractice.classList.remove('hidden');
-                els.viewHistory.classList.add('hidden');
-                els.tabPractice.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition';
-                els.tabHistory.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition';
-            } else {
-                els.viewPractice.classList.add('hidden');
-                els.viewHistory.classList.remove('hidden');
-                els.tabHistory.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-emerald-400 bg-emerald-500/10 font-bold text-xs transition';
-                els.tabPractice.className = 'min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-xs transition';
-                renderHistoryView();
-            }
-        }
+            // Export CSV
+            el.btnCsv.addEventListener('click', exportCsv);
 
-        els.tabPractice.addEventListener('click', () => switchTab('practice'));
-        els.tabHistory.addEventListener('click', () => switchTab('history'));
-
-        [els.inputLower, els.inputUpper, els.inputTolerance].forEach(input => {
-            input.addEventListener('input', validateRange);
-        });
-
-        els.btnGenerate.addEventListener('click', handleGenerate);
-        els.btnHit.addEventListener('click', () => recordShot(true));
-        els.btnMiss.addEventListener('click', () => recordShot(false));
-        els.btnUndo.addEventListener('click', undoLastShot);
-
-        // Save Modal
-        els.btnOpenSave.addEventListener('click', () => {
-            const total = session.shots.length;
-            const hits = session.shots.filter(s => s.hit).length;
-            const pct = total > 0 ? Math.round((hits / total) * 100) : 0;
-            els.saveSummaryText.textContent = `${session.lower}–${session.upper} yds · ${hits}/${total} hits (${pct}%)`;
-            els.inputNote.value = '';
-            els.modalSave.classList.remove('hidden');
-        });
-
-        els.btnCancelSave.addEventListener('click', () => {
-            els.modalSave.classList.add('hidden');
-        });
-
-        els.btnConfirmSave.addEventListener('click', async () => {
-            els.modalSave.classList.add('hidden');
-            await saveCurrentSession(els.inputNote.value);
-        });
-
-        // Delete Modal
-        els.btnCancelDelete.addEventListener('click', () => {
-            pendingDeleteId = null;
-            els.modalDelete.classList.add('hidden');
-        });
-
-        els.btnConfirmDelete.addEventListener('click', async () => {
-            const idToDelete = pendingDeleteId;
-            pendingDeleteId = null;
-            els.modalDelete.classList.add('hidden');
-            await deleteSessionById(idToDelete);
-        });
-
-        // History Filter & CSV Export
-        els.filterRange.addEventListener('change', renderHistoryView);
-        els.btnExportCsv.addEventListener('click', exportHistoryToCSV);
-
-        // Initialize app
-        validateRange();
-        renderTarget();
-        renderLiveStats();
-        initFirebase();
+            // ---------------------------------------------------------
+            // Initialize
+            // ---------------------------------------------------------
+            loadFromStorage();
+            validateBounds();
+            renderTarget(false);
+            renderStats();
+        })();
     </script>
 </body>
 </html>
